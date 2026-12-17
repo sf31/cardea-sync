@@ -1,0 +1,12 @@
+# Only what the image build needs is sent; everything else (including .env,
+# .git, tests and local build output) stays out.
+*
+!package.json
+!package-lock.json
+!nest-cli.json
+!tsconfig.json
+!tsconfig.build.json
+!src/
+!drizzle/
+src/**/*.spec.ts
+!public/

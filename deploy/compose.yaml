@@ -1,0 +1,95 @@
+# Example production setup: PostgreSQL, the migrations, the server, and Caddy
+# for HTTPS. See docs/self-hosting.md. Copy .env.example to .env first.
+name: cardea-sync-server
+
+services:
+  postgres:
+    image: docker.io/library/postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cardea
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: cardea_sync
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'cardea', '-d', 'cardea_sync']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applies pending migrations, then exits. The server starts only after it
+  # succeeds, so every start and upgrade migrates first.
+  migrate:
+    build: ..
+    image: cardea-sync
+    command: ['node', 'dist/migrate.js']
+    environment: &server-env
+      DATABASE_URL: postgres://cardea:${POSTGRES_PASSWORD}@postgres:5432/cardea_sync
+      TRUST_PROXY: '1'
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-}
+      EMAIL_VERIFICATION: ${EMAIL_VERIFICATION:-}
+      ACCOUNT_INACTIVITY_DAYS: ${ACCOUNT_INACTIVITY_DAYS:-}
+      ENTITY_LIMIT: ${ENTITY_LIMIT:-}
+      ACCOUNT_RATE_LIMIT: ${ACCOUNT_RATE_LIMIT:-}
+      MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-}
+      MAX_EDITS: ${MAX_EDITS:-}
+      DEVICE_LIMIT: ${DEVICE_LIMIT:-}
+      SOCKET_LIMIT: ${SOCKET_LIMIT:-}
+      REGISTRATION_RATE_LIMIT: ${REGISTRATION_RATE_LIMIT:-}
+      MAIL_RATE_LIMIT: ${MAIL_RATE_LIMIT:-}
+      MAIL_COOLDOWN_SECONDS: ${MAIL_COOLDOWN_SECONDS:-}
+      EDIT_RATE_LIMIT: ${EDIT_RATE_LIMIT:-}
+      STATE_RATE_LIMIT: ${STATE_RATE_LIMIT:-}
+      HASH_CONCURRENCY: ${HASH_CONCURRENCY:-}
+      CONNECTION_TIMEOUT_MS: ${CONNECTION_TIMEOUT_MS:-}
+      QUERY_TIMEOUT_MS: ${QUERY_TIMEOUT_MS:-}
+      LOCK_TIMEOUT_MS: ${LOCK_TIMEOUT_MS:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Built here too: with only `image`, Compose would try to download
+  # `cardea-sync` from a registry on a fresh host instead of building it.
+  server:
+    build: ..
+    image: cardea-sync
+    restart: unless-stopped
+    init: true
+    environment: *server-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: docker.io/library/caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - server
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

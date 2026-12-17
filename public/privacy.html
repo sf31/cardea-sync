@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy · Cardea Sync</title>
+  <link rel="stylesheet" href="style.css" />
+  <main>
+    <header>Cardea Sync</header>
+    <h1>Privacy on this server</h1>
+    <p>
+      Sync is optional. When you join a household, its linked devices share your
+      loyalty cards, barcodes and shopping list. All linked devices can edit or
+      remove shared entries. Preferences and card usage counts stay on your
+      device.
+    </p>
+    <h2>Who can read your data?</h2>
+    <p>
+      The server operator can read synchronized data. Use a server you trust
+      over HTTPS. Sync does not provide end-to-end encryption. If email is
+      enabled, the configured mail service processes addresses and account
+      messages.
+    </p>
+    <h2>What the server stores</h2>
+    <p>
+      The server stores your email, password hash, device names, session token
+      hashes, approximate activity dates and current household data. It uses IP
+      addresses in memory to limit requests. The app has no analytics or
+      tracking. The operator manages infrastructure logs and backups separately.
+    </p>
+    <p>
+      The server remembers deleted entry IDs while the account exists and keeps
+      edit results for 30 days. Invitations expire after 15 minutes, email codes
+      after 30 minutes and inactive sessions after 12 months. A daily cleanup
+      removes expired records.
+    </p>
+    <h2>Leaving a household</h2>
+    <p>
+      Disconnecting keeps your local data. Inactive accounts remain by default.
+      If the operator enables automatic deletion, the service sends a warning at
+      least 30 days beforehand.
+    </p>
+    <p>
+      <a href="delete-account.html">Delete the household account</a> to remove
+      its server data. The server retains hashes of active device tokens for 180
+      days so devices can learn of deletion. Local copies remain. Ask the
+      operator about backup retention.
+    </p>
+  </main>
+</html>

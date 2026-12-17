@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Delete household · Cardea Sync</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="delete-account.js"></script>
+  <main>
+    <header>Cardea Sync</header>
+    <h1>Delete your household account</h1>
+    <p>
+      This permanently deletes the shared cards, shopping list and account on
+      this server for everyone. All devices will be disconnected. Local copies
+      stay on each device.
+    </p>
+    <p>
+      To leave just one device, disconnect it in Cardea instead. Read the
+      <a href="privacy.html">privacy notice</a> for retention details.
+    </p>
+    <form method="post">
+      <label
+        >Email<input
+          id="email"
+          type="email"
+          autocomplete="username"
+          required
+          maxlength="254"
+      /></label>
+      <label
+        >Shared password<input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          maxlength="128"
+      /></label>
+      <label
+        ><input required type="checkbox" /> I understand that this affects every
+        device in the household.</label
+      >
+      <button disabled>Delete household permanently</button>
+    </form>
+    <noscript>Enable JavaScript to use this form.</noscript>
+    <p id="status" role="status"></p>
+  </main>
+</html>

@@ -1,0 +1,25 @@
+/** Cardea barcode format identifiers (docs/api-v1.md, section 8). */
+export const barcodeFormats = [
+  'code128',
+  'code39',
+  'code93',
+  'codabar',
+  'ean13',
+  'ean8',
+  'upcA',
+  'upcE',
+  'itf14',
+  'itf2of5',
+  'itf2of5WithChecksum',
+  'qrCode',
+  'dataMatrix',
+  'pdf417',
+  'aztec',
+  'maxiCode',
+  'microQrCode',
+  'dataBar',
+  'dataBarExpanded',
+  'dataBarLimited',
+  'unknown',
+] as const;
+export type BarcodeFormat = (typeof barcodeFormats)[number];

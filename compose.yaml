@@ -1,0 +1,22 @@
+# Local development and test database. Not for production: the credentials
+# below are fixed, local-only values and the port is bound to 127.0.0.1.
+services:
+  postgres:
+    image: docker.io/library/postgres:18
+    environment:
+      POSTGRES_USER: cardea
+      POSTGRES_PASSWORD: cardea
+      POSTGRES_DB: cardea_sync
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./dev/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'cardea', '-d', 'cardea_sync']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres-data:
