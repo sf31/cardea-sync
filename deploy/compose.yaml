@@ -1,5 +1,6 @@
-# Example production setup: PostgreSQL, the migrations, the server, and Caddy
-# for HTTPS. See docs/self-hosting.md. Copy .env.example to .env first.
+# Example production setup: PostgreSQL, the migrations, the server, and
+# optionally Caddy for HTTPS. See docs/self-hosting.md. Copy .env.example to
+# .env first.
 name: cardea-sync-server
 
 services:
@@ -26,7 +27,7 @@ services:
     command: ['node', 'dist/migrate.js']
     environment: &server-env
       DATABASE_URL: postgres://cardea:${POSTGRES_PASSWORD}@postgres:5432/cardea_sync
-      TRUST_PROXY: '1'
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-}
@@ -59,6 +60,10 @@ services:
     restart: unless-stopped
     init: true
     environment: *server-env
+    # Plain HTTP for a reverse proxy on this host. Loopback only: Docker would
+    # otherwise publish the port on every network interface.
+    ports:
+      - '127.0.0.1:${HTTP_PORT:-3000}:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -73,11 +78,14 @@ services:
       retries: 3
       start_period: 10s
 
+  # Starts only with COMPOSE_PROFILES=caddy in .env. DOMAIN is required only
+  # then, so a setup with its own reverse proxy can leave both unset.
   caddy:
+    profiles: [caddy]
     image: docker.io/library/caddy:2
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      DOMAIN: ${COMPOSE_PROFILES:+${DOMAIN:?Set DOMAIN in .env}}
     ports:
       - '80:80'
       - '443:443'

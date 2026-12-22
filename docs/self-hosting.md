@@ -1,6 +1,6 @@
 # Self-hosting cardea-sync
 
-[Setup](#setup) · [Configuration](configuration.md) · [Upgrades](#upgrades) · [Backups](#backups) · [Restore](#restore) · [Reverse proxy](#using-another-reverse-proxy) · [Without Docker](#running-without-docker)
+[Setup](#setup) · [Configuration](configuration.md) · [Upgrades](#upgrades) · [Backups](#backups) · [Restore](#restore) · [Reverse proxy](#option-b-your-own-reverse-proxy) · [Without Docker](#running-without-docker)
 
 Use [deploy/](../deploy/). Root Compose starts development databases
 with fixed credentials.
@@ -12,7 +12,16 @@ with fixed credentials.
 
 ## Setup
 
-Point DNS at Caddy and expose TCP 80/443.
+The server speaks plain HTTP, and the app accepts only HTTPS. Choose what
+handles HTTPS:
+
+| | [Option A: bundled Caddy](#option-a-bundled-caddy) | [Option B: your own reverse proxy](#option-b-your-own-reverse-proxy) |
+| --- | --- | --- |
+| Choose it when | Nothing else uses ports 80 and 443 | nginx or another proxy already runs on the host |
+| Certificates | Automatic | Managed by you |
+| In `deploy/.env` | `COMPOSE_PROFILES=caddy` and `DOMAIN` | `HTTP_PORT`, if 3000 is taken |
+
+Both start the same way. Point your domain's DNS at the host, then:
 
 ```sh
 git clone https://github.com/sf31/cardea-sync.git
@@ -21,12 +30,75 @@ install -m 600 .env.example .env
 openssl rand -hex 32
 ```
 
-Set `DOMAIN` and `POSTGRES_PASSWORD` in `deploy/.env`. For public access,
-enable [email verification](configuration.md#accounts-and-email) first.
-Run Compose from `deploy/`. Substitute your domain below.
+Set `POSTGRES_PASSWORD` in `deploy/.env` to the generated value. For public
+access, enable [email verification](configuration.md#accounts-and-email)
+first. Run Compose from `deploy/`, and substitute your domain below.
+
+### Option A: bundled Caddy
+
+1. Open TCP ports 80 and 443 in your firewall.
+2. In `deploy/.env`, uncomment both lines and set your domain:
+
+   ```dotenv
+   COMPOSE_PROFILES=caddy
+   DOMAIN=sync.example.com
+   ```
+
+3. Start everything. Caddy obtains and renews the certificate.
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+Continue with [Check the server](#check-the-server).
+
+### Option B: your own reverse proxy
+
+These steps assume nginx installed directly on the host, not in Docker.
+
+1. In `deploy/.env`, leave `COMPOSE_PROFILES` and `DOMAIN` commented out. If
+   port 3000 is taken, choose another:
+
+   ```dotenv
+   HTTP_PORT=8085
+   ```
+
+2. Start the server and check that it answers locally:
+
+   ```sh
+   docker compose up -d --build
+   curl -fsS http://127.0.0.1:8085/ready
+   ```
+
+3. Copy [nginx.conf.example](../deploy/nginx.conf.example) into your nginx
+   configuration. Set your domain and port in the copy. On Debian and Ubuntu:
+
+   ```sh
+   sudo cp nginx.conf.example /etc/nginx/sites-available/cardea-sync
+   sudoedit /etc/nginx/sites-available/cardea-sync
+   sudo ln -s /etc/nginx/sites-available/cardea-sync /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   Elsewhere, `/etc/nginx/conf.d/cardea-sync.conf` is the usual place.
+
+4. Add HTTPS the way you do for your other sites. With Certbot and its nginx
+   plugin:
+
+   ```sh
+   sudo certbot --nginx -d sync.example.com
+   ```
+
+For any other proxy: forward to `http://127.0.0.1:HTTP_PORT`, pass WebSocket
+upgrades on `/v1/live`, and set `X-Forwarded-For` to the client address,
+replacing any value the client sent. If a CDN or another proxy sits in front
+of yours, append to `X-Forwarded-For` instead (`$proxy_add_x_forwarded_for` in
+nginx) and set [`TRUST_PROXY`](configuration.md#deployment-and-database) to the
+number of proxies. A wrong count allows IP spoofing.
+
+### Check the server
 
 ```sh
-docker compose up -d --build
 docker compose ps -a
 curl -fsS https://sync.example.com/ready
 curl -fsS https://sync.example.com/v1/info
@@ -48,6 +120,11 @@ account and confirm all devices disconnect.
 ## Upgrades
 
 Check [compatibility](api-v1.md#12-versioning). Stop on failure.
+
+**Caddy is now opt-in.** If your installation uses the bundled Caddy and
+`deploy/.env` has no `COMPOSE_PROFILES` line, add `COMPOSE_PROFILES=caddy`
+before upgrading. The server now also uses port 3000 on `127.0.0.1`. Set
+`HTTP_PORT` if that port is taken.
 
 ```sh
 ./backup.sh
@@ -119,11 +196,15 @@ rights are uncertain.** Run `docker compose up -d --build` behind access
 restrictions. Check migrations, logs and readiness before switching traffic.
 Coordinate reconnection with households.
 
-## Using another reverse proxy
+## Switching from Caddy to your own proxy
 
-Terminate HTTPS upstream of private `server:3000`. Forward `/v1/live`
-upgrades, sanitize `X-Forwarded-For` and match `TRUST_PROXY` to actual
-hops to prevent IP spoofing.
+Removing `COMPOSE_PROFILES` from `deploy/.env` does not stop a running Caddy.
+Stop it, which frees ports 80 and 443, then follow
+[Option B](#option-b-your-own-reverse-proxy):
+
+```sh
+docker compose --profile caddy rm -sf caddy
+```
 
 ## Running without Docker
 

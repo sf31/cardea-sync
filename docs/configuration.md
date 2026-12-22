@@ -1,6 +1,6 @@
 # Server configuration
 
-[Compose setup](self-hosting.md#setup) · [Reverse proxy](self-hosting.md#using-another-reverse-proxy) · [Without Docker](self-hosting.md#running-without-docker)
+[Compose setup](self-hosting.md#setup) · [Reverse proxy](self-hosting.md#option-b-your-own-reverse-proxy) · [Without Docker](self-hosting.md#running-without-docker)
 
 The [deployment example](../deploy/compose.yaml) reads `deploy/.env`.
 Run `docker compose up -d` from `deploy/` after changes. For a standalone
@@ -12,18 +12,20 @@ and invalid settings.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DOMAIN` | Required by Compose | Public hostname for Caddy, without a scheme or path |
+| `COMPOSE_PROFILES` | Unset | Compose only. Set to `caddy` to start the bundled Caddy. |
+| `DOMAIN` | Required with Caddy | Public hostname for Caddy, without a scheme or path |
+| `HTTP_PORT` | `3000` | Compose only. Port on `127.0.0.1` for your own reverse proxy |
 | `POSTGRES_PASSWORD` | Required by Compose | Initial database password. Use a random alphanumeric value. |
 | `DATABASE_URL` | Required by server | PostgreSQL URL, e.g. `postgres://user:password@host:5432/database` |
-| `PORT` | `3000` | HTTP listener behind the proxy |
-| `TRUST_PROXY` | `false` | Trusted proxy hops or comma-separated addresses/subnets |
+| `PORT` | `3000` | HTTP listener without Compose. With Compose, use `HTTP_PORT`. |
+| `TRUST_PROXY` | `false`, or `1` with Compose | Trusted proxy hops or comma-separated addresses/subnets |
 | `CONNECTION_TIMEOUT_MS` | `5000` | Database connection timeout |
 | `QUERY_TIMEOUT_MS` | `15000` | Statement timeout |
 | `LOCK_TIMEOUT_MS` | `5000` | Lock timeout |
 
-Compose builds `DATABASE_URL` from `POSTGRES_PASSWORD`, sets `TRUST_PROXY=1`
-and uses port 3000. Overriding those three server settings requires changing
-the Compose configuration. Keep Caddy and the health check aligned with the
+Compose builds `DATABASE_URL` from `POSTGRES_PASSWORD` and keeps port 3000
+inside the container. Overriding those two settings requires changing the
+Compose configuration, with Caddy and the health check aligned with the
 listener. Changing the password in `.env` alone does not rotate an existing
 PostgreSQL role's password.
 

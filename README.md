@@ -9,8 +9,9 @@ your household's data yourself.
 [Configuration](docs/configuration.md) ·
 [Backups and recovery](docs/self-hosting.md#backups)
 
-The [deployment example](deploy/) runs one server, PostgreSQL and Caddy
-with automatic HTTPS. In Cardea, select **Settings → Sync → Use my own server**.
+The [deployment example](deploy/) runs one server and PostgreSQL. Enable the
+bundled Caddy for automatic HTTPS, or use your own reverse proxy, such as
+nginx. In Cardea, select **Settings → Sync → Use my own server**.
 
 All linked devices can edit and delete shared data. Sync has no end-to-end
 encryption. The server operator can read the cards and shopping list.
